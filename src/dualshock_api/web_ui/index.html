@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>DualShock API — OLED Console</title>
+        <link rel="stylesheet" href="/oled.css" />
+    </head>
+    <body>
+        <div class="shell">
+            <aside class="sidebar">
+                <div class="brand">
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                        <path d="M10 9h12q4 0 5 12q0 5-6-1H11q-6 6-6 1Q6 9 10 9ZM9 14.5h5m-2.5-2.5v5m8-2h.3m2-2h.3" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                    <div>
+                        <div class="brand-title">DualShock API</div>
+                        <div class="brand-sub" id="transport-label">initializing...</div>
+                    </div>
+                    <span class="pill" id="conn-pill">
+                        <span class="dot"></span>
+                        <span id="conn-text">Offline</span>
+                    </span>
+                </div>
+
+                <section class="side-group">
+                    <div class="group-label">Connection</div>
+                    <label class="check-row">
+                        <span>Include DualSense (PS5)</span>
+                        <input type="checkbox" id="opt-dualsense" />
+                    </label>
+                    <select class="select" aria-label="device select" id="device-select">
+                        <option value="">Auto (first detected)</option>
+                    </select>
+                    <div class="row">
+                        <button class="btn grow" id="btn-detect">Detect</button>
+                        <button class="btn grow" id="btn-wait">Wait 5s</button>
+                    </div>
+                    <div class="row">
+                        <button class="btn primary grow" id="btn-connect">Connect</button>
+                        <button class="btn danger grow" id="btn-disconnect">Disconnect</button>
+                    </div>
+                </section>
+
+                <section class="side-group">
+                    <div class="row-between">
+                        <span class="group-label">Polling rate</span>
+                        <span class="mono muted" id="live-hz">0 Hz</span>
+                    </div>
+                    <div class="hz-grid">
+                        <button class="btn sm hz-btn" data-hz="30">30 Hz</button>
+                        <button class="btn sm hz-btn" data-hz="60">60 Hz</button>
+                        <button class="btn sm hz-btn" data-hz="120">120 Hz</button>
+                        <button class="btn sm hz-btn active" data-hz="250">250 Hz</button>
+                        <button class="btn sm hz-btn" data-hz="500">500 Hz</button>
+                        <button class="btn sm hz-btn" data-hz="1000">1000 Hz</button>
+                    </div>
+                    <div class="row">
+                        <input class="input" aria-label="hz" id="input-hz" type="number" min="1" max="1000" value="250" />
+                        <button class="btn accent" id="btn-stream">Stream</button>
+                    </div>
+                </section>
+
+                <section class="side-group">
+                    <div class="group-label">Settings</div>
+                    <div class="slider-wrap">
+                        <div class="row-between">
+                            <span class="muted">Deadzone</span>
+                            <span class="mono" id="deadzone-val">0.05</span>
+                        </div>
+                        <input aria-label="deadzone" id="input-deadzone" type="range" min="0" max="0.95" step="0.01" value="0.05" />
+                    </div>
+                    <div class="row-between">
+                        <span class="muted">Player Index</span>
+                        <div class="row">
+                            <input
+                                class="input"
+                                aria-label="player index" id="input-player-index"
+                                type="number"
+                                min="-1"
+                                max="16"
+                                value="0"
+                                style="width: 68px;"
+                            />
+                            <button class="btn sm" id="btn-set-player">Set</button>
+                        </div>
+                    </div>
+                    <label class="check-row">
+                        <span>Gyroscope</span>
+                        <input type="checkbox" id="opt-gyro" checked />
+                    </label>
+                    <label class="check-row">
+                        <span>Accelerometer</span>
+                        <input type="checkbox" id="opt-accel" checked />
+                    </label>
+                </section>
+                <section class="side-group">
+                    <div class="group-label">Quick actions</div>
+                    <div class="row">
+                        <button class="btn sm grow" id="btn-update">Update</button>
+                        <button class="btn sm grow" id="btn-read-state">Read Once</button>
+                    </div>
+                </section>
+            </aside>
+
+            <main class="main">
+                <header class="topbar">
+                    <h1>Controller monitor</h1>
+                    <div class="meta-strip">
+                        <span id="meta-name">No controller connected</span>
+                        <span class="pill" id="meta-type">—</span>
+                        <span class="pill" id="meta-conn-type">—</span>
+                        <span class="pill" id="meta-battery">Battery: —</span>
+                        <span class="pill" id="meta-serial">Serial: —</span>
+                        <span class="pill" id="meta-hw-ver">HW: —</span>
+                        <span class="pill" id="meta-rates">IMU: —</span>
+                    </div>
+                    <div class="meta-strip">
+                        <span class="pill" id="cap-led">LED</span>
+                        <span class="pill" id="cap-rumble">Rumble</span>
+                        <span class="pill" id="cap-gyro">Gyro</span>
+                        <span class="pill" id="cap-accel">Accel</span>
+                    </div>
+                </header>
+
+                <div class="content">
+                    <section class="panel">
+                        <section class="card">
+                            <div class="card-head">
+                                <span class="card-title">Sticks &amp; triggers</span>
+                                <span class="mono muted" id="triggers-label">L2 0% · R2 0%</span>
+                            </div>
+                            <div class="sticks-wrap">
+                                <div class="stick-box">
+                                    <div class="stick-pad">
+                                        <div class="stick-dot" id="dot-left"></div>
+                                    </div>
+                                    <span class="mono muted" id="val-left">L: 0.00, 0.00</span>
+                                </div>
+                                <div class="stick-box">
+                                    <div class="stick-pad">
+                                        <div class="stick-dot" id="dot-right"></div>
+                                    </div>
+                                    <span class="mono muted" id="val-right">R: 0.00, 0.00</span>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <span class="mono muted" style="width: 24px;">L2</span>
+                                <div class="trigger-bar">
+                                    <div class="trigger-fill" id="bar-l2"></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <span class="mono muted" style="width: 24px;">R2</span>
+                                <div class="trigger-bar">
+                                    <div class="trigger-fill" id="bar-r2"></div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="card">
+                            <div class="card-head">
+                                <span class="card-title">Buttons</span>
+                                <span class="mono muted" id="buttons-pressed">0 pressed</span>
+                            </div>
+                            <div class="btn-matrix" id="btn-matrix">
+                                <div class="pad-btn" data-btn="cross" title="cross">×</div>
+                                <div class="pad-btn" data-btn="circle" title="circle">○</div>
+                                <div class="pad-btn" data-btn="square" title="square">□</div>
+                                <div class="pad-btn" data-btn="triangle" title="triangle">△</div>
+                                <div class="pad-btn" data-btn="l1" title="l1">L1</div>
+                                <div class="pad-btn" data-btn="r1" title="r1">R1</div>
+                                <div class="pad-btn" data-btn="l3" title="l3">L3</div>
+                                <div class="pad-btn" data-btn="r3" title="r3">R3</div>
+                                <div class="pad-btn" data-btn="dpad_up" title="up">↑</div>
+                                <div class="pad-btn" data-btn="dpad_down" title="down">↓</div>
+                                <div class="pad-btn" data-btn="dpad_left" title="left">←</div>
+                                <div class="pad-btn" data-btn="dpad_right" title="right">→</div>
+                                <div class="pad-btn" data-btn="share">share</div>
+                                <div class="pad-btn" data-btn="options">options</div>
+                                <div class="pad-btn" data-btn="ps" title="ps">PS</div>
+                                <div class="pad-btn" data-btn="touchpad">touchpad</div>
+                            </div>
+                        </section>
+                    </section>
+
+                    <section class="panel">
+                        <section class="card">
+                            <div class="card-head">
+                                <span class="card-title">Gyroscope (rad/s)</span>
+                                <span class="mono muted" id="gyro-status">disabled</span>
+                            </div>
+                            <canvas class="sensor-canvas" id="canvas-gyro" width="480" height="112"></canvas>
+                            <div class="vec-row">
+                                <div class="vec-cell"><span class="muted">X</span><span id="gyro-x">0.000</span></div>
+                                <div class="vec-cell"><span class="muted">Y</span><span id="gyro-y">0.000</span></div>
+                                <div class="vec-cell"><span class="muted">Z</span><span id="gyro-z">0.000</span></div>
+                            </div>
+                        </section>
+
+                        <section class="card">
+                            <div class="card-head">
+                                <span class="card-title">Accelerometer (m/s²)</span>
+                                <span class="mono muted" id="accel-status">disabled</span>
+                            </div>
+                            <canvas class="sensor-canvas" id="canvas-accel" width="480" height="112"></canvas>
+                            <div class="vec-row">
+                                <div class="vec-cell"><span class="muted">X</span><span id="accel-x">0.000</span></div>
+                                <div class="vec-cell"><span class="muted">Y</span><span id="accel-y">0.000</span></div>
+                                <div class="vec-cell"><span class="muted">Z</span><span id="accel-z">0.000</span></div>
+                            </div>
+                        </section>
+                    </section>
+
+                    <section class="panel">
+                        <section class="card">
+                            <div class="card-head">
+                                <span class="card-title">3D orientation <small>6-DOF fusion</small></span>
+                                <div class="row">
+                                    <span class="mono muted" id="ori-status">disabled</span>
+                                    <button class="btn sm" id="btn-reset-orientation">Recenter</button>
+                                </div>
+                            </div>
+                            <canvas class="orientation-canvas" id="canvas-orientation" width="400" height="184"></canvas>
+                            <div class="vec-row">
+                                <div class="vec-cell"><span class="muted">Pitch</span><span id="ori-pitch">0.0°</span></div>
+                                <div class="vec-cell"><span class="muted">Roll</span><span id="ori-roll">0.0°</span></div>
+                                <div class="vec-cell"><span class="muted">Yaw</span><span id="ori-yaw">0.0°</span></div>
+                            </div>
+                        </section>
+                        <section class="card">
+                            <div class="card-head">
+                                <span class="card-title">Touchpad</span>
+                                <span class="mono muted" id="touchpad-info">0 active</span>
+                            </div>
+                            <canvas class="touchpad-canvas" id="canvas-touchpad" width="320" height="132"></canvas>
+                        </section>
+
+                    </section>
+
+                    <section class="panel outputs">
+                        <section class="card">
+                            <div class="card-head">
+                                <span class="card-title">Lightbar</span>
+                                <span class="mono muted" id="led-label">RGB(16, 163, 127)</span>
+                            </div>
+                            <div class="row">
+                                <input class="color-picker" type="color" aria-label="led color" id="input-led-color" value="#10a37f" />
+                                <button class="btn primary grow" id="btn-set-led">Apply LED</button>
+                            </div>
+                            <div class="swatch-row">
+                                <button class="swatch" title="Off" data-r="0" data-g="0" data-b="0" style="background:#000000"></button>
+                                <button class="swatch" title="White" data-r="255" data-g="255" data-b="255" style="background:#ffffff"></button>
+                                <button class="swatch" title="Emerald" data-r="16" data-g="163" data-b="127" style="background:#10a37f"></button>
+                                <button class="swatch" title="Blue" data-r="37" data-g="99" data-b="235" style="background:#2563eb"></button>
+                                <button class="swatch" title="Violet" data-r="139" data-g="92" data-b="246" style="background:#8b5cf6"></button>
+                                <button class="swatch" title="Crimson" data-r="239" data-g="68" data-b="68" style="background:#ef4444"></button>
+                                <button class="swatch" title="Amber" data-r="245" data-g="158" data-b="11" style="background:#f59e0b"></button>
+                            </div>
+                        </section>
+
+                        <section class="card">
+                            <div class="card-head">
+                                <span class="card-title">Rumble</span>
+                                <span class="mono muted" id="rumble-label">50% / 50%</span>
+                            </div>
+                            <div class="slider-wrap">
+                                <div class="row-between">
+                                    <span class="muted">Low · High · Duration</span>
+                                    <span class="mono muted" id="rumble-dur-label">300 ms</span>
+                                </div>
+                                <input aria-label="rumble low" id="input-rumble-low" type="range" min="0" max="1" step="0.05" value="0.5" />
+                                <input aria-label="rumble high" id="input-rumble-high" type="range" min="0" max="1" step="0.05" value="0.5" />
+                                <input aria-label="rumble dur" id="input-rumble-dur" type="range" min="50" max="3000" step="50" value="300" />
+                            </div>
+                            <div class="row">
+                                <button class="btn primary grow" id="btn-rumble">Pulse</button>
+                                <button class="btn danger grow" id="btn-stop-rumble">Stop</button>
+                            </div>
+                        </section>
+                    </section>
+
+                    <section id="activity">
+                        <div class="row-between">
+                            <h2>Activity</h2>
+                            <button class="btn sm" id="clear">Clear</button>
+                        </div>
+                        <div id="console-out" role="log"></div>
+                    </section>
+                </div>
+                <footer>
+                    <form class="console-inputs" id="composer">
+                        <select aria-label="API action" id="action-select"></select>
+                        <input aria-label="JSON parameters" id="action-params" spellcheck="false" value="{}" />
+                        <button id="btn-run-action" aria-label="Run action" title="Run action (Enter)">
+                            Run
+                        </button>
+                    </form>
+                    <a id="rpc-latency" href="#activity">View activity</a>
+                </footer>
+            </main>
+        </div>
+        <script type="module" src="/app.js"></script>
+    </body>
+</html>

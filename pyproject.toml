@@ -1,0 +1,44 @@
+[project]
+name = "dualshock-api"
+version = "1.0.0"
+description = "Python DualShock controller API with high-frequency HTTP, WebSocket, 6-DOF IMU orientation, and an opt-in OLED Web UI."
+readme = "README.md"
+requires-python = ">=3.14"
+authors = [{ name = "sysfab" }]
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["dualshock", "dualsense", "playstation", "controller", "gamepad", "sdl2", "imu", "fastapi", "websocket"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Games/Entertainment",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+dependencies = [
+    "fastapi>=0.168.5",
+    "orjson>=3.13.0",
+    "pysdl2>=0.9.17",
+    "pysdl2-dll>=2.32.10",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[project.scripts]
+dualshock-api = "dualshock_api:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+indent-width = 4
+
+[tool.ruff.format]
+indent-style = "space"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+]
